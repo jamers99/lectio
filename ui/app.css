@@ -64,28 +64,28 @@ svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width:
 }
 .vn:hover, .vn.on { opacity: 1; text-decoration: underline; text-underline-offset: 3px; }
 
-/* Verse numbers hang in the left margin: KJV/ASV in line mode, and poetry lines (NLT poet*, ESV line) */
-.lines p.v, .text [class^="poet"], .text .line { position: relative; }
-.lines p.v > .vn, .text [class^="poet"] > .vn, .text .line > .vn {
+/* Verse numbers hang in the left margin: KJV/ASV in line mode, and poetry lines (API.Bible q*, ESV line) */
+.lines p.v, .text [class^="q"], .text .line { position: relative; }
+.lines p.v > .vn, .text [class^="q"] > .vn, .text .line > .vn {
   position: absolute; right: 100%; top: .95em; margin-right: .7em; vertical-align: baseline; text-indent: 0;
 }
 .lines p.v { margin-bottom: .5em; }
 .flow p.v { display: inline; }
 .flow p.v::after { content: " "; }
 
-.text h3, .text h4, .text .subhead {
+.text h3, .text h4, .text .subhead, .text .s1, .text .s2, .text .ms {
   margin: 2.6em 0 1.1em; font: 500 12px/1.5 var(--ui-font);
   letter-spacing: .14em; text-transform: uppercase; color: var(--fg-soft);
 }
 .text > h3:first-child, .text > h4:first-child, .text > div > h4:first-child { margin-top: 0; }
-.text .psa-title, .text .psalm-title {
+.text .psa-title, .text .psalm-title, .text .d {
   margin: 0 0 .9em; font: italic 1em var(--reading-font); letter-spacing: 0; text-transform: none; color: var(--fg-soft);
 }
-.text [class^="poet"], .text .line { display: block; margin: 0; padding-left: 1.5em; text-indent: -1.5em; }
-.text [class^="poet2"], .text .indent.line { padding-left: 3.5em; }
-.text .poet1-vn-sp, .text [class^="poet"] + p:not([class^="poet"]) { margin-top: 1em; }
+.text [class^="q"], .text .line { display: block; margin: 0; padding-left: 1.5em; text-indent: -1.5em; }
+.text [class^="q2"], .text .indent.line { padding-left: 3.5em; }
+.text .b, .text [class^="q"] + p:not([class^="q"]) { margin-top: 1em; }
 .text .block-indent > br { display: none; }
-.text .sc, .text .subhead-sc, .text .divine-name { font-variant: small-caps; }
+.text .sc, .text .nd, .text .subhead-sc, .text .divine-name { font-variant: small-caps; }
 .text .red, .text .woc { color: color-mix(in srgb, var(--red) 80%, var(--fg)); }
 .text .a-tn, .text sup.footnote a {
   padding: 0 .15em; font: .6em/0 var(--ui-font); vertical-align: super;

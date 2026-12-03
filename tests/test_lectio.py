@@ -60,21 +60,21 @@ class Cleaner(unittest.TestCase):
         self.assertNotIn("http://", markup)
         self.assertNotIn("title=", markup)
 
-    def test_nlt_shape(self):
+    def test_api_bible_shape(self):
         markup = lectio.Cleaner.clean(
-            '<html><head><title>NLT API</title></head><body><div id="bibletext"><section>'
-            '<h2 class="bk_ch_vs_header">Psalm 23:1-6, NLT</h2>'
-            '<verse_export vn="1"><h3 class="chapter-number"><span class="cw">Psalm</span> 23</h3>'
-            '<p class="poet1-vn"><span class="vn">1</span>The <span class="sc">Lord</span> is my shepherd;</p>'
-            '<p class="poet2">I have all<a class="a-tn">*</a><span class="tn">note</span></p></verse_export>'
-            "</section></div></body></html>"
+            '<p class="d">A psalm.</p><p class="q1"><span data-number="1" data-sid="PSA 23:1" class="v">1</span>'
+            'The <span class="nd">Lord</span> is my shepherd;</p>'
+            '<p class="q2">I have all<span data-caller="+" class="f"><span class="ft">Or note.</span></span></p>'
+            '<p class="q1"><span data-number="2" data-sid="PSA 23:2" class="v">2</span>He lets me rest.</p>'
         )
-        self.assertEqual(self.verses(markup), ["1"])
-        self.assertNotIn("NLT API", markup)
-        self.assertNotIn("Psalm 23", markup)
-        self.assertNotIn("verse_export", markup)
-        self.assertIn('<span class="sc">Lord</span>', markup)
-        self.assertIn('<span class="tn">note</span>', markup)
+        self.assertEqual(self.verses(markup), ["1", "2"])
+        self.assertIn('<span class="nd">Lord</span>', markup)
+        self.assertIn('<a class="a-tn">*</a><span class="tn"><span class="ft">Or note.</span></span>', markup)
+        self.assertNotIn("data-sid", markup)
+
+    def test_every_book_has_a_usfm_code(self):
+        self.assertEqual(len(lectio.USFM), 66)
+        self.assertEqual((lectio.USFM["Genesis"], lectio.USFM["John"], lectio.USFM["Revelation"]), ("GEN", "JHN", "REV"))
 
     def test_scripts_and_handlers_are_removed(self):
         markup = lectio.Cleaner.clean('<p onclick="x()">Hi<script>alert(1)</script><img src=x onerror=y()></p>')

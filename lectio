@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Lectio: a Bible reader that follows your Omarchy theme."""
 
+import functools
 import html
 import json
 import os
@@ -11,6 +12,7 @@ import tomllib
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from collections import OrderedDict
 from html.parser import HTMLParser
 from pathlib import Path
@@ -30,6 +32,8 @@ DATA = Path(os.environ.get("XDG_DATA_HOME", HOME / ".local/share")) / "lectio"
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config")) / "lectio/config.toml"
 THEME = Path(os.environ.get("XDG_STATE_HOME", HOME / ".local/state")) / "omarchy/current/theme"
 PUBLIC_DOMAIN = "https://raw.githubusercontent.com/scrollmapper/bible_databases/master/formats/json/{}.json"
+API_BIBLE = "https://rest.api.bible/v1"
+SESSION = uuid.uuid4().hex
 FILLER_WORDS = set(
     "a an and are as at be but by do does don't don’t for from have i in is it me my not of on or so "
     "that the their them they this to was we were with you your".split()
@@ -104,6 +108,10 @@ James|5|jas jm
 3 John|1|3jn
 Jude|1|
 Revelation|22|revelations rv""".splitlines()]
+# API.Bible names books by their USFM codes.
+USFM = dict(zip([name for name, _, _ in BOOKS], """GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH
+EST JOB PSA PRO ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT MRK LUK JHN ACT ROM
+1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV""".split()))
 
 
 def get(url, **headers):
@@ -130,15 +138,47 @@ def search_esv(text, key):
     return data["total_results"], [(r["reference"], r["content"]) for r in data["results"]]
 
 
-def fetch_nlt(book, chapter, key):
-    query = urllib.parse.urlencode({"ref": f"{book}.{chapter}", "version": "NLT", "key": key})
-    return get(f"https://api.nlt.to/api/passages?{query}")
+def api_bible(path, key, **params):
+    return json.loads(get(f"{API_BIBLE}/{path}?{urllib.parse.urlencode(params)}", **{"api-key": key}))
 
 
-def search_nlt(text, key):
-    query = urllib.parse.urlencode({"text": text, "version": "NLT", "key": key})
-    rows = re.findall(r"<td><a [^>]*>([^<]+)</a></td>\s*<td>(.*?)</td>", get(f"https://api.nlt.to/api/search?{query}"), re.S)
-    return len(rows), [(ref, html.unescape(re.sub(r"<[^>]+>", "", verse)).strip()) for ref, verse in rows]
+bible_ids = {}
+
+
+def bible_id(abbreviation, key):
+    # API.Bible IDs are opaque, so look up the one this key can read.
+    if abbreviation not in bible_ids:
+        bibles = api_bible("bibles", key, abbreviation=abbreviation, language="eng")["data"]
+        ids = [b["id"] for b in bibles if abbreviation in (b.get("abbreviation"), b.get("abbreviationLocal"))]
+        if not ids:
+            raise NeedsKey(f"Your API.Bible key doesn't include the {abbreviation} yet. Add it to your plan on api.bible.")
+        bible_ids[abbreviation] = ids[0]
+    return bible_ids[abbreviation]
+
+
+def fetch_api_bible(abbreviation, book, chapter, key):
+    path = f"bibles/{bible_id(abbreviation, key)}/chapters/{USFM[book]}.{chapter}"
+    data = api_bible(path, key, **{"include-notes": "true"})
+    if token := data.get("meta", {}).get("fumsToken"):
+        threading.Thread(target=report_view, args=(token,), daemon=True).start()
+    return data["data"]["content"]
+
+
+def search_api_bible(abbreviation, text, key):
+    data = api_bible(f"bibles/{bible_id(abbreviation, key)}/search", key, query=text, limit=100)["data"]
+    return data["total"], [(v["reference"], v["text"]) for v in data.get("verses") or []]
+
+
+def report_view(token):
+    # API.Bible asks every app to report what it shows. Its tracker script only works on websites, so call it directly.
+    path = DATA / "device-id"
+    try:
+        if not path.exists():
+            DATA.mkdir(parents=True, exist_ok=True)
+            path.write_text(uuid.uuid4().hex)
+        get("https://fums.api.bible/f3?" + urllib.parse.urlencode({"t": token, "dId": path.read_text(), "sId": SESSION}))
+    except (OSError, ValueError):
+        pass  # a missed report shouldn't get in the way of reading
 
 
 # Translations without "fetch" are public domain, downloaded once by ID from scrollmapper/bible_databases.
@@ -157,10 +197,10 @@ TRANSLATIONS = {
         ),
     },
     "NLT": {
-        "fetch": fetch_nlt,
-        "search": search_nlt,
-        "key": "nlt_key",
-        "signup": "https://api.nlt.to/Account/Register",
+        "fetch": functools.partial(fetch_api_bible, "NLT"),
+        "search": functools.partial(search_api_bible, "NLT"),
+        "key": "api_bible_key",
+        "signup": "https://api.bible/sign-up",
         "copyright": (
             "Holy Bible, New Living Translation, © 1996, 2004, 2015 by Tyndale House Foundation. "
             "Used by permission of Tyndale House Publishers, Carol Stream, Illinois 60188. All rights reserved."
@@ -178,8 +218,7 @@ class Cleaner(HTMLParser):
 
     KEEP = {"p", "span", "em", "i", "b", "strong", "h3", "h4", "br", "sup", "a", "div"}
     DROP = {"script", "style", "head"}
-    DROP_CLASSES = {"bk_ch_vs_header", "chapter-number"}  # NLT repeats the passage title
-    VERSE_CLASSES = {"vn", "verse-num", "chapter-num"}
+    VERSE_CLASSES = {"vn", "v", "verse-num", "chapter-num"}
 
     def __init__(self):
         super().__init__()
@@ -191,12 +230,15 @@ class Cleaner(HTMLParser):
         classes = set(attrs.get("class", "").split())
         if self.held:
             self.held[1] += tag == self.held[0]
-        elif tag in self.DROP or classes & (self.DROP_CLASSES | self.VERSE_CLASSES):
+        elif tag in self.DROP or classes & self.VERSE_CLASSES:
             self.held = [tag, 1, bool(classes & self.VERSE_CLASSES), ""]
         elif tag in self.KEEP:
             kept = {k: v for k, v in attrs.items() if k in ("class", "id") or (k == "href" and v.startswith("#"))}
             if "cf" in classes:  # ESV cross-reference, href is like "Isaiah 9:1-2; Matthew 2:23/"
                 kept["data-refs"] = attrs.get("href", "").rstrip("/")
+            elif "f" in classes:  # API.Bible footnote: hide it behind a marker, which shows it on hover
+                self.out.append('<a class="a-tn">*</a>')
+                kept["class"] = "tn"
             self.out.append(f"<{tag}" + "".join(f' {k}="{html.escape(v)}"' for k, v in kept.items()) + ">")
 
     def handle_endtag(self, tag):
