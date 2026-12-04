@@ -170,7 +170,7 @@ async function copySelection() {
   if (!sel) return;
   const box = document.createElement('div');
   box.append(verseRange(sel.a, sel.b).cloneContents());
-  box.querySelectorAll('.vn, .tn, .a-tn, sup, h3, h4, .subhead, .psa-title').forEach(n => n.remove());
+  box.querySelectorAll('.vn, .tn, .a-tn, sup, h3, h4, .subhead, .psa-title, .s1, .s2, .ms, .d').forEach(n => n.remove());
   box.querySelectorAll('p, br, div').forEach(n => n.after(' '));
   const ref = `${title(S.b)} ${S.c}:${sel.a === sel.b ? sel.a : `${sel.a}–${sel.b}`} (${S.t})`;
   const res = await api('copy', { text: `${box.textContent.replace(/\s+/g, ' ').trim()}\n— ${ref}` });
@@ -199,7 +199,7 @@ const REFERENCE = /\b(?:[1-3] ?)?[A-Z][a-z]+\.?(?: of [A-Z][a-z]+)? \d+:\d+(?:[-
 
 function noteFor(marker) {
   if (marker.dataset.refs) return esc(marker.dataset.refs); // ESV cross-reference
-  if (marker.classList.contains('a-tn')) return marker.nextElementSibling?.innerHTML; // NLT: note follows the marker
+  if (marker.classList.contains('a-tn')) return marker.nextElementSibling?.innerHTML; // API.Bible: note follows the marker
   // ESV footnotes are listed at the end, each one running from its link to the next <br>.
   const box = document.createElement('div');
   const target = document.getElementById(marker.getAttribute('href').slice(1));

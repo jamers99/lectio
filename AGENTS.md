@@ -29,7 +29,9 @@
   - It ignores `window.close()`, so quitting is a GTK shortcut.
   - It uses fontconfig's substitute for a missing font family, so the reading font is picked in Python.
 - Copy goes through `wl-copy`. The web clipboard empties when the app closes.
-- NLT:
-  - api.nlt.to rejects Python's default User-Agent.
-  - Leave out `version=NLT` and some chapters come back in Spanish.
+- API.Bible (NLT):
+  - Bible IDs are opaque, so Lectio looks one up by abbreviation the first time it needs it.
+  - The free Starter plan allows 5,000 calls a month and 3 licensed Bibles, for non-commercial use.
+  - Each chapter response carries a `fumsToken`, which is reported to fums.api.bible. API.Bible asks every app to do this.
+  - Footnotes come back inline as `<span class="f">`, which the cleaner turns into a marker and a hidden note.
 - ESV indents poetry with runs of `&nbsp;`, which are stripped so CSS can indent instead.
