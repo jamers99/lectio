@@ -1,6 +1,6 @@
 # Lectio
 
-A quiet Bible reader for [Omarchy](https://omarchy.org). It uses your Omarchy colours and font, and changes with your theme.
+A clean Bible reader for Linux. On [Omarchy](https://omarchy.org) it uses your Omarchy colours and font, and changes with your theme.
 
 ![Lectio](preview.png)
 
@@ -13,7 +13,7 @@ lectio/install.sh
 
 Open Lectio from the app launcher, or run `lectio`. Press `?` to see the keys.
 
-Needs `python-gobject`, `webkit2gtk-4.1` and `wl-clipboard`, which Omarchy includes.
+Needs Python 3.11+, `python-gobject`, `webkit2gtk-4.1` and `wl-clipboard`. Omarchy includes them all; on other distros, install them from your package manager. Copying text needs Wayland.
 
 ## Translations
 
