@@ -4,6 +4,12 @@ A clean Bible reader for Linux. On [Omarchy](https://omarchy.org) it uses your O
 
 ![Lectio](preview.png)
 
+- KJV, ASV, ESV and NLT. KJV and ASV work offline.
+- Type a reference like `jn 3:16` to go there, or words to search.
+- Point at a footnote or cross-reference to read it, and click its references to follow them.
+- Select verses and copy them with the reference.
+- Works from the keyboard, with Vim keys. Remembers where you were.
+
 ## Install
 
 ```bash
